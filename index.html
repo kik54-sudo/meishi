@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>名刺帳</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0f1a20);--card:light-dark(#fff,#16252d);--ink:light-dark(#06222e,#e6f0f4);--sub:light-dark(#5b6d75,#9db0b8);--line:light-dark(#dbe3e7,#25363f);--acc:#0b6e8a;--work:#0b6e8a;--priv:#c2410c;--bad:#b91c1c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.del{color:var(--bad)}
+input,select,textarea{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px}
+textarea{min-height:90px}
+:focus-visible{outline:3px solid #5fb3cc;outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px max(4vw,12px) 8px;border-bottom:1px solid var(--line)}
+h1{font-size:22px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1 small{font-size:13px;color:var(--sub);font-weight:400}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 120px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;flex:1;background:var(--card)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+main{padding:12px max(4vw,12px) 96px;max-width:900px;margin:0 auto}
+.list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;gap:12px;cursor:pointer;text-align:left;min-height:0;width:100%}
+.c img,.ph{width:72px;height:46px;object-fit:cover;border-radius:6px;flex:none;background:var(--line)}
+.c b{display:block;font-size:17px}
+.c span{display:block;font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin:2px 4px 0 0;color:var(--sub)}
+.k-work{color:var(--work);border-color:var(--work)}.k-priv{color:var(--priv);border-color:var(--priv)}
+.fab{position:fixed;right:16px;bottom:16px;z-index:6;height:56px;border-radius:28px;padding:0 22px;font-size:17px;box-shadow:0 4px 14px #0004}
+.empty{text-align:center;color:var(--sub);padding:48px 12px}
+.warn{background:#fef3c7;color:#78350f;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+.ov{position:fixed;inset:0;background:#0008;z-index:10;display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:16px}}
+.sheet h2{margin:0 0 12px;font-size:20px}
+label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 10px}
+.dl div{display:grid;grid-template-columns:6.5em 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.dl dt{color:var(--sub);font-size:13px}.dl dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.pics{display:flex;gap:8px;overflow-x:auto;margin:6px 0}
+.pics img{height:150px;border-radius:8px;border:1px solid var(--line)}
+.thumb{display:flex;gap:8px;align-items:center;margin-top:6px}
+.thumb img{height:60px;border-radius:6px}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.foot>*{flex:1 1 120px}
+.note{font-size:13px;color:var(--sub)}
+.auto{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+#stage{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;margin-top:8px;border-radius:8px;overflow:hidden;background:#000}
+#stage img{display:block;width:100%;pointer-events:none}
+.box{position:absolute;border:3px solid #ff2e7e;background:#ff2e7e22}
+.box i{position:absolute;left:0;top:0;background:#ff2e7e;color:#fff;font-style:normal;font-size:13px;padding:0 6px}
+.filled{background:light-dark(#e0f2f7,#123845)}
+#bigimg{max-width:100%;max-height:85vh;display:block;margin:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>名刺帳 <small id="count"></small></h1>
+  <div class="row">
+    <input id="q" type="search" placeholder="名前・会社・タグ・メモで検索" aria-label="検索">
+  </div>
+  <div class="row" style="margin-top:8px">
+    <div class="seg" id="kind" role="group" aria-label="区分">
+      <button data-k="" class="on">すべて</button><button data-k="仕事">仕事</button><button data-k="私用">私用</button>
+    </div>
+    <select id="sort" aria-label="並び順" style="flex:0 1 150px">
+      <option value="new">新しい順</option><option value="kana">名前順</option><option value="co">会社順</option>
+    </select>
+    <button id="batchBtn" style="flex:0 0 auto">写真からまとめて取り込む</button>
+    <button id="menuBtn" style="flex:0 0 auto">保存・移行</button>
+  </div>
+</header>
+<main>
+  <div id="warn"></div>
+  <div class="list" id="list"></div>
+</main>
+<button class="pri fab" id="addBtn">＋ 名刺を追加</button>
+
+<div class="ov" id="formOv"><div class="sheet">
+  <h2 id="formTitle">名刺を追加</h2>
+  <form id="f">
+    <label>区分</label>
+    <div class="seg" id="fkind"><button type="button" data-k="仕事" class="on">仕事</button><button type="button" data-k="私用">私用</button></div>
+    <label>名刺の写真（表・裏）</label>
+    <div class="row">
+      <input type="file" accept="image/*" id="p0" aria-label="表の写真">
+      <input type="file" accept="image/*" id="p1" aria-label="裏の写真">
+    </div>
+    <div class="thumb" id="thumbs"></div>
+    <div class="auto">
+      <button type="button" class="pri" id="ocrBtn" style="width:100%">表の写真から文字を読み取る</button>
+      <p class="note" id="ocrMsg">読み取りはこの端末の中で行い、写真は外部に送りません。初回だけ読み取り用のデータ（数MB）をダウンロードするため、通信が必要です。</p>
+      <label for="raw">名刺の文字（ここに貼り付けてもOK）</label>
+      <textarea id="raw" placeholder="iPhoneの「テキスト認識表示」やGoogleレンズでコピーした文字を貼り付けても使えます"></textarea>
+      <button type="button" id="parseBtn" style="width:100%;margin-top:6px">この文字から各項目を自動入力</button>
+    </div>
+    <div class="g2">
+      <div><label for="name">氏名 *</label><input id="name" required></div>
+      <div><label for="kana">ふりがな</label><input id="kana"></div>
+      <div><label for="co">会社・団体</label><input id="co"></div>
+      <div><label for="dept">部署</label><input id="dept"></div>
+      <div><label for="title">役職</label><input id="title"></div>
+      <div><label for="tel">電話</label><input id="tel" type="tel"></div>
+      <div><label for="mob">携帯</label><input id="mob" type="tel"></div>
+      <div><label for="mail">メール</label><input id="mail" type="email"></div>
+      <div><label for="met">出会った日</label><input id="met" type="date"></div>
+      <div><label for="where">出会った場所・きっかけ</label><input id="where"></div>
+    </div>
+    <label for="addr">住所</label><input id="addr">
+    <label for="web">Web・SNS</label><input id="web">
+    <label for="tags">タグ（読点かカンマで区切る）</label><input id="tags" placeholder="例：ビルダー、金融機関、交流会">
+    <label for="memo">メモ（話した内容・人柄・次にすること）</label><textarea id="memo"></textarea>
+    <div class="foot"><button type="button" id="cancel">やめる</button><button class="pri" type="submit">保存する</button></div>
+  </form>
+</div></div>
+
+<div class="ov" id="viewOv"><div class="sheet" id="view"></div></div>
+
+<div class="ov" id="menuOv"><div class="sheet">
+  <h2>保存・移行</h2>
+  <p class="note">データはこの端末のこのブラウザの中だけにあります。機種変更やブラウザのデータ削除で消えるため、月に1回はバックアップを取ってください。</p>
+  <p class="note" id="lastBk"></p>
+  <div class="foot" style="flex-direction:column">
+    <button class="pri" id="bkBtn">バックアップを書き出す（写真込み）</button>
+    <button id="csvBtn">一覧を書き出す（CSV・Excelで開ける・写真なし）</button>
+    <label for="imp" style="margin-top:8px">バックアップから読み込む（同じ名刺は上書き）</label>
+    <input type="file" id="imp" accept=".json,application/json">
+    <button id="menuClose">閉じる</button>
+  </div>
+</div></div>
+
+<div class="ov" id="batchOv"><div class="sheet">
+  <h2>写真からまとめて取り込む</h2>
+  <div id="bStart">
+    <p class="note">写真アプリから名刺の写真を何枚でも選べます。1枚に複数の名刺が写っていても、ケースに入ったままでも大丈夫です。</p>
+    <label>この取り込みの区分</label>
+    <div class="seg" id="bkind"><button type="button" data-k="仕事" class="on">仕事</button><button type="button" data-k="私用">私用</button></div>
+    <label for="bFiles">写真を選ぶ</label>
+    <input type="file" id="bFiles" accept="image/*" multiple>
+  </div>
+  <div id="bWork" style="display:none">
+    <p class="note" id="bHead"></p>
+    <p class="note">名刺1枚ずつを、指で斜めになぞって囲んでください。囲み終わったら下のボタンを押します。囲まずに押すと、写真全体を1枚の名刺として読み取ります。</p>
+    <div id="stage"><img id="bImg" alt="取り込む写真"></div>
+    <div class="foot">
+      <button type="button" id="bRot">右に90°回転</button>
+      <button type="button" id="bUndo">最後の囲みを消す</button>
+      <button type="button" id="bSkip">この写真は飛ばす</button>
+    </div>
+    <button type="button" class="pri" id="bGo" style="width:100%;margin-top:8px">囲んだ名刺を読み取って登録</button>
+    <p class="note" id="bMsg"></p>
+  </div>
+  <div class="foot"><button type="button" id="bClose">閉じる</button></div>
+</div></div>
+
+<div class="ov" id="imgOv"><div class="sheet" style="background:#000"><img id="bigimg" alt="名刺の写真"></div></div>
+
+<div class="ov" id="cfOv"><div class="sheet">
+  <h2 id="cfMsg"></h2>
+  <div class="foot"><button id="cfNo">やめる</button><button class="pri" id="cfYes">はい</button></div>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db=null,cards=[],kind='',editing=null,fk='仕事',pics=[null,null];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+function openDB(){return new Promise((ok,ng)=>{try{const r=indexedDB.open('meishi',1);r.onupgradeneeded=()=>r.result.createObjectStore('cards',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)}catch(e){ng(e)}})}
+function tx(mode,fn){return new Promise((ok,ng)=>{const t=db.transaction('cards',mode);const st=t.objectStore('cards');const r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ng(t.error)})}
+async function load(){cards=db?await tx('readonly',s=>s.getAll()):cards;render()}
+async function put(c){if(db)await tx('readwrite',s=>s.put(c));else{const i=cards.findIndex(x=>x.id===c.id);i>=0?cards[i]=c:cards.push(c)}}
+async function del(id){if(db)await tx('readwrite',s=>s.delete(id));else cards=cards.filter(x=>x.id!==id)}
+const meta=(k,v)=>{try{if(v===undefined)return localStorage.getItem('meishi_'+k);localStorage.setItem('meishi_'+k,v)}catch(e){return null}};
+
+function render(){
+  const q=$('#q').value.trim().toLowerCase();
+  let a=cards.filter(c=>(!kind||c.kind===kind)&&(!q||[c.name,c.kana,c.co,c.dept,c.title,c.where,c.memo,(c.tags||[]).join(' '),c.mail,c.tel,c.mob,c.addr,c.raw].join(' ').toLowerCase().includes(q)));
+  const s=$('#sort').value;
+  a.sort(s==='kana'?(x,y)=>(x.kana||x.name).localeCompare(y.kana||y.name,'ja'):s==='co'?(x,y)=>(x.co||'').localeCompare(y.co||'','ja'):(x,y)=>(y.created||0)-(x.created||0));
+  $('#count').textContent=cards.length+'枚'+(a.length!==cards.length?'中 '+a.length+'枚表示':'');
+  $('#list').innerHTML=a.length?a.map(c=>`<button class="c" data-id="${esc(c.id)}">${c.pics&&c.pics[0]?`<img src="${esc(c.pics[0])}" alt="">`:'<div class="ph"></div>'}<div style="flex:1"><b>${esc(c.name)}</b><span>${esc([c.co,c.title].filter(Boolean).join('　'))}</span><span class="tag ${c.kind==='仕事'?'k-work':'k-priv'}">${esc(c.kind)}</span>${(c.tags||[]).slice(0,3).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div></button>`).join(''):`<div class="empty">${cards.length?'条件に合う名刺がありません':'まだ名刺がありません。<br>右下の「＋ 名刺を追加」から登録してください。'}</div>`;
+  const lb=meta('backup');const days=lb?Math.floor((Date.now()-Number(lb))/864e5):null;
+  let w='';
+  if(!db)w+='<div class="warn">このブラウザでは保存領域が使えません。閉じるとデータが消えます。別のブラウザ（Chrome・Safari）で開いてください。</div>';
+  else if(cards.length>=5&&(days===null||days>=30))w+=`<div class="warn">${days===null?'まだバックアップがありません':'最後のバックアップから'+days+'日たちました'}。「保存・移行」から書き出しておくと安心です。</div>`;
+  $('#warn').innerHTML=w;
+}
+
+function show(o){$(o).classList.add('on')}function hide(o){$(o).classList.remove('on')}
+function confirmBox(msg){return new Promise(ok=>{$('#cfMsg').textContent=msg;show('#cfOv');$('#cfYes').onclick=()=>{hide('#cfOv');ok(true)};$('#cfNo').onclick=()=>{hide('#cfOv');ok(false)}})}
+
+const F=['name','kana','co','dept','title','tel','mob','mail','met','where','addr','web','memo','raw'];
+
+/* 名刺の文字 → 各項目 */
+const CJK='぀-ヿ㐀-鿿ｦ-ﾟ々ー';
+function clean(t){
+  t=t.normalize('NFKC');
+  t=t.replace(new RegExp('(['+CJK+'])[ \\t]+(?=['+CJK+'])','g'),'$1');
+  return t.split(/\r?\n/).map(s=>s.replace(/[ \t]+/g,' ').trim()).filter(Boolean).join('\n');
+}
+function parseCard(text){
+  const out={},lines=clean(text).split('\n'),used=new Set();
+  const take=(i)=>used.add(i);
+  const all=lines.join('\n');
+  const m=all.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/);if(m)out.mail=m[0];
+  const u=all.match(/(https?:\/\/[^\s]+|www\.[^\s]+)/i);if(u)out.web=u[0];
+  const PH=/(?:\+81[-\s]?)?\(?0\d{1,4}\)?[-\s]?\d{1,4}[-\s]?\d{3,4}/g;
+  lines.forEach((l,i)=>{
+    if(/@|www\.|https?:/i.test(l)){take(i);return}
+    const nums=l.match(PH);if(!nums)return;
+    if(/\d{3}-\d{4}/.test(l)&&/〒|[都道府県]/.test(l))return;
+    take(i);
+    const parts=l.split(/(?=(?:TEL|Tel|tel|電話|FAX|Fax|fax|携帯|Mobile|mobile|MOBILE|Mob|M\.|T\.|F\.))/);
+    parts.forEach(p=>{const n=(p.match(PH)||[])[0];if(!n)return;
+      if(/FAX|Fax|fax|F\./.test(p))return;
+      if(/携帯|Mobile|mobile|MOBILE|Mob|M\./.test(p)||/^(\+81[-\s]?)?0?[789]0/.test(n.replace(/^\+81[-\s]?/,'0'))){if(!out.mob)out.mob=n}
+      else if(!out.tel)out.tel=n});
+  });
+  const PREF=/(北海道|東京都|大阪府|京都府|.{2,3}県)/;
+  lines.forEach((l,i)=>{if(out.addr||used.has(i))return;
+    if(/〒|^\d{3}-\d{4}/.test(l)||(PREF.test(l)&&/[市区町村郡]/.test(l))){
+      let a=l.replace(/〒?\s*\d{3}-\d{4}\s*/,'').trim(),j=i;take(i);
+      if(!a&&lines[i+1]){j=i+1;a=lines[j];take(j)}
+      const nx=lines[j+1];
+      if(nx&&/(ビル|F$|階|号|棟|館)/.test(nx)&&!nx.match(PH)){a+=' '+nx;take(j+1)}
+      out.addr=a}});
+  const CO=/(株式会社|有限会社|合同会社|合資会社|\(株\)|\(有\)|機構|銀行|信用金庫|信用組合|協会|法人|組合|事務所|大学|学校|役所|役場|県庁|庁|公社|ホールディングス|Inc\.?|Co\.,?|Ltd\.?|Corporation|LLC)/;
+  const TI=/(代表取締役社長|代表取締役|取締役|執行役員|会長|社長|副社長|専務|常務|理事長|理事|監事|本部長|部長代理|部長|次長|課長代理|課長|係長|主任|主査|調査役|室長|支店長|支社長|所長|センター長|グループ長|マネージャー|マネジャー|リーダー|チーフ|顧問|代表|院長|教授|准教授|税理士|弁護士|司法書士|行政書士|社会保険労務士|宅地建物取引士|一級建築士|ファイナンシャル・?プランナー|CFP|担当)/;
+  const DE=/(本部|事業部|部|課|室|グループ|チーム|支店|支社|営業所|センター|事業所|局)/;
+  lines.forEach((l,i)=>{if(used.has(i))return;
+    if(!out.co&&CO.test(l)&&l.length<=40){out.co=l;take(i);return}});
+  lines.forEach((l,i)=>{if(used.has(i))return;
+    const t=l.match(TI);
+    if(t&&l.length<=40){
+      const before=l.slice(0,t.index).trim(),after=l.slice(t.index+t[0].length).trim();
+      if(!out.title)out.title=t[0];
+      if(before&&DE.test(before)&&!out.dept)out.dept=before;
+      else if(after&&after.length>=2&&after.length<=8&&!out.name&&!DE.test(after))out.name=after;
+      take(i);return}
+    if(!out.dept&&DE.test(l)&&l.length<=30&&!/[0-9]/.test(l)){out.dept=l;take(i)}});
+  const KANA=/^[぀-ヿー\s]+$/,ROMA=/^[A-Za-z][A-Za-z.\s-]{2,30}$/;
+  lines.forEach((l,i)=>{if(used.has(i))return;
+    if(!out.kana&&KANA.test(l)&&l.replace(/\s/g,'').length>=3){out.kana=l;take(i)}});
+  const cands=lines.map((l,i)=>({l,i})).filter(o=>!used.has(o.i)&&!/[0-9@:\/]/.test(o.l)&&new RegExp('^['+CJK+']{1,6}\\s?['+CJK+']{1,6}$').test(o.l)&&o.l.replace(/\s/g,'').length>=2&&o.l.replace(/\s/g,'').length<=8);
+  if(!out.name&&cands.length){const best=cands.find(o=>/\s/.test(o.l))||cands.sort((a,b)=>a.l.length-b.l.length)[0];out.name=best.l;take(best.i)}
+  if(!out.name){const r=lines.find((l,i)=>!used.has(i)&&ROMA.test(l));if(r)out.name=r}
+  return out;
+}
+function applyParsed(o){let n=0;
+  Object.entries(o).forEach(([k,v])=>{const el=$('#'+k);if(el&&v&&!el.value.trim()){el.value=v;el.classList.add('filled');n++}});
+  return n}
+$('#parseBtn').onclick=()=>{const t=$('#raw').value.trim();
+  if(!t){$('#ocrMsg').textContent='先に写真を読み取るか、文字を貼り付けてください。';return}
+  const n=applyParsed(parseCard(t));
+  $('#ocrMsg').textContent=n?n+'項目を入力しました（色の付いた欄）。間違いがないか確かめてから保存してください。':'新しく埋められる項目はありませんでした。空欄は手で入力してください。'};
+let tessP=null;
+function loadTess(){if(window.Tesseract)return Promise.resolve();
+  if(!tessP)tessP=new Promise((ok,ng)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>{tessP=null;ng()};document.head.appendChild(s)});
+  return tessP}
+let worker=null,logEl=null;
+async function getWorker(el){logEl=el;if(worker)return worker;await loadTess();
+  worker=await Tesseract.createWorker(['jpn','eng'],1,{logger:m=>{if(!logEl)return;
+    if(m.status==='recognizing text')logEl.textContent='読み取り中… '+Math.round(m.progress*100)+'%';
+    else if(/load/.test(m.status))logEl.textContent='読み取り用データを準備中… '+Math.round((m.progress||0)*100)+'%'}});
+  return worker}
+function loadImg(src){return new Promise((ok,ng)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ng;im.src=src})}
+/* 読み取り用：白黒化してコントラストを上げ、小さい画像は拡大（ケースの反射対策） */
+async function prepOcr(src){
+  const im=typeof src==='string'?await loadImg(src):src;
+  const w0=im.naturalWidth||im.width,h0=im.naturalHeight||im.height;
+  const sc=Math.min(2.5,1600/Math.max(w0,h0));
+  const cv=document.createElement('canvas');cv.width=Math.round(w0*sc);cv.height=Math.round(h0*sc);
+  const x=cv.getContext('2d');x.drawImage(im,0,0,cv.width,cv.height);
+  const d=x.getImageData(0,0,cv.width,cv.height),p=d.data;let lo=255,hi=0;const g=new Uint8ClampedArray(p.length/4);
+  for(let i=0,j=0;i<p.length;i+=4,j++){const v=.299*p[i]+.587*p[i+1]+.114*p[i+2];g[j]=v}
+  const hist=new Array(256).fill(0);g.forEach(v=>hist[v|0]++);
+  let acc=0,n=g.length;for(let v=0;v<256;v++){acc+=hist[v];if(acc>n*.02){lo=v;break}}
+  acc=0;for(let v=255;v>=0;v--){acc+=hist[v];if(acc>n*.02){hi=v;break}}
+  const r=Math.max(1,hi-lo);
+  for(let i=0,j=0;i<p.length;i+=4,j++){const v=Math.max(0,Math.min(255,(g[j]-lo)*255/r));p[i]=p[i+1]=p[i+2]=v}
+  x.putImageData(d,0,0);return cv}
+$('#ocrBtn').onclick=async()=>{
+  const img=pics[0]||pics[1];const msg=$('#ocrMsg'),btn=$('#ocrBtn');
+  if(!img){msg.textContent='先に「表」の写真を撮るか選んでください。';return}
+  btn.disabled=true;btn.textContent='読み取り中…';
+  try{
+    msg.textContent='読み取りの準備をしています（初回は少し時間がかかります）';
+    const w=await getWorker(msg);
+    const r=await w.recognize(await prepOcr(img));
+    const t=clean(r.data.text||'');
+    if(!t){msg.textContent='文字が見つかりませんでした。明るい場所で、名刺を画面いっぱいに撮り直してみてください。';return}
+    $('#raw').value=t;
+    const n=applyParsed(parseCard(t));
+    msg.textContent='読み取りました。'+(n?n+'項目を入力しました（色の付いた欄）。':'')+'読み間違いがあるので、確かめてから保存してください。';
+  }catch(e){msg.textContent='読み取れませんでした。通信を確認するか、iPhoneのテキスト認識・Googleレンズでコピーした文字を下の欄に貼り付けてください。'}
+  finally{btn.disabled=false;btn.textContent='表の写真から文字を読み取る'}
+};
+function setFk(k){fk=k;document.querySelectorAll('#fkind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k))}
+function drawThumbs(){$('#thumbs').innerHTML=pics.map((p,i)=>p?`<img src="${esc(p)}" alt="${i?'裏':'表'}"><button type="button" data-rm="${i}">${i?'裏':'表'}を外す</button>`:'').join('')}
+function openForm(c){
+  editing=c||null;$('#formTitle').textContent=c?'名刺を編集':'名刺を追加';
+  F.forEach(k=>{const el=$('#'+k);el.value=c?c[k]||'':'';el.classList.remove('filled')});if(!c)$('#met').value=today();
+  $('#ocrMsg').textContent='読み取りはこの端末の中で行い、写真は外部に送りません。初回だけ読み取り用のデータ（数MB）をダウンロードするため、通信が必要です。';
+  $('#tags').value=c?(c.tags||[]).join('、'):'';setFk(c?c.kind:(kind||'仕事'));
+  pics=c&&c.pics?[...c.pics]:[null,null];$('#p0').value='';$('#p1').value='';drawThumbs();show('#formOv');$('#name').focus();
+}
+function shrink(file){return new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=1200,sc=Math.min(1,m/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);ok(cv.toDataURL('image/jpeg',.72))};im.onerror=ng;im.src=r.result};r.onerror=ng;r.readAsDataURL(file)})}
+[0,1].forEach(i=>$('#p'+i).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{pics[i]=await shrink(f);drawThumbs()}catch(x){$('#thumbs').textContent='この画像は読み込めませんでした（JPEG・PNGでお試しください）'}}));
+$('#thumbs').addEventListener('click',e=>{const i=e.target.dataset.rm;if(i!==undefined){pics[+i]=null;drawThumbs()}});
+$('#fkind').addEventListener('click',e=>{if(e.target.dataset.k)setFk(e.target.dataset.k)});
+$('#f').addEventListener('submit',async e=>{e.preventDefault();
+  const c=editing?{...editing}:{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),created:Date.now()};
+  F.forEach(k=>c[k]=$('#'+k).value.trim());c.kind=fk;c.tags=$('#tags').value.split(/[、,，]/).map(s=>s.trim()).filter(t=>t&&t!=='要確認');c.pics=pics;c.updated=Date.now();
+  try{await put(c);hide('#formOv');await load()}catch(x){alertBox('保存できませんでした。端末の空き容量を確認してください。')}
+});
+function alertBox(m){$('#cfMsg').textContent=m;show('#cfOv');$('#cfNo').style.display='none';$('#cfYes').onclick=()=>{hide('#cfOv');$('#cfNo').style.display=''}}
+$('#cancel').onclick=()=>hide('#formOv');
+
+function openView(c){
+  const link=(v,p)=>v?`<a href="${p}${esc(v.replace(/[^\d+]/g,''))}">${esc(v)}</a>`:'';
+  const rows=[['会社',c.co],['部署',c.dept],['役職',c.title],['電話',c.tel,link(c.tel,'tel:')],['携帯',c.mob,link(c.mob,'tel:')],['メール',c.mail,c.mail?`<a href="mailto:${esc(c.mail)}">${esc(c.mail)}</a>`:''],['住所',c.addr],['Web・SNS',c.web],['出会った日',c.met],['場所・きっかけ',c.where],['メモ',c.memo],['名刺の文字',c.raw]].filter(r=>r[1]);
+  $('#view').innerHTML=`<h2>${esc(c.name)}${c.kana?` <small class="note">${esc(c.kana)}</small>`:''}</h2>
+  <span class="tag ${c.kind==='仕事'?'k-work':'k-priv'}">${esc(c.kind)}</span>${(c.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}
+  <div class="pics">${(c.pics||[]).filter(Boolean).map((p,i)=>`<img src="${esc(p)}" data-big="${i}" alt="名刺の写真">`).join('')}</div>
+  <dl class="dl">${rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[2]||esc(r[1])}</dd></div>`).join('')}</dl>
+  <div class="foot"><button class="del" id="vDel">削除</button><button id="vEdit">編集</button><button class="pri" id="vClose">閉じる</button></div>`;
+  show('#viewOv');
+  $('#vClose').onclick=()=>hide('#viewOv');
+  $('#vEdit').onclick=()=>{hide('#viewOv');openForm(c)};
+  $('#vDel').onclick=async()=>{if(await confirmBox(c.name+'さんの名刺を削除しますか？元に戻せません。')){await del(c.id);hide('#viewOv');load()}};
+  $('#view').querySelectorAll('[data-big]').forEach(im=>im.onclick=()=>{$('#bigimg').src=im.src;show('#imgOv')});
+}
+$('#imgOv').onclick=()=>hide('#imgOv');
+$('#list').addEventListener('click',e=>{const b=e.target.closest('.c');if(b){const c=cards.find(x=>x.id===b.dataset.id);if(c)openView(c)}});
+$('#addBtn').onclick=()=>openForm();
+$('#q').addEventListener('input',render);$('#sort').addEventListener('change',render);
+$('#kind').addEventListener('click',e=>{if(e.target.dataset.k===undefined)return;kind=e.target.dataset.k;document.querySelectorAll('#kind button').forEach(b=>b.classList.toggle('on',b===e.target));render()});
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o&&o.id!=='cfOv')hide('#'+o.id)}));
+
+/* まとめて取り込み */
+let bFiles=[],bIdx=0,bCv=null,boxes=[],bk='仕事',drag=null,bDone=0;
+$('#batchBtn').onclick=()=>{$('#bStart').style.display='';$('#bWork').style.display='none';$('#bFiles').value='';bDone=0;show('#batchOv')};
+$('#bkind').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;bk=k;document.querySelectorAll('#bkind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k))});
+$('#bFiles').addEventListener('change',e=>{bFiles=[...e.target.files];bIdx=0;if(bFiles.length){$('#bStart').style.display='none';$('#bWork').style.display='';openPhoto()}});
+async function openPhoto(){
+  boxes=[];drawBoxes();$('#bMsg').textContent='';
+  if(bIdx>=bFiles.length){$('#bWork').style.display='none';$('#bStart').style.display='';
+    $('#bStart').querySelector('.note').textContent=bDone+'枚を登録しました。一覧で「要確認」と検索すると、確かめが必要な名刺だけ出せます。続けて取り込む場合は、もう一度写真を選んでください。';
+    $('#bFiles').value='';if(worker){worker.terminate();worker=null}load();return}
+  $('#bHead').textContent='写真 '+(bIdx+1)+' / '+bFiles.length;
+  try{const url=URL.createObjectURL(bFiles[bIdx]);const im=await loadImg(url);URL.revokeObjectURL(url);
+    const sc=Math.min(1,3000/Math.max(im.width,im.height));bCv=document.createElement('canvas');
+    bCv.width=Math.round(im.width*sc);bCv.height=Math.round(im.height*sc);bCv.getContext('2d').drawImage(im,0,0,bCv.width,bCv.height);
+    $('#bImg').src=bCv.toDataURL('image/jpeg',.8)}
+  catch(x){$('#bMsg').textContent='この写真は開けませんでした。飛ばして次へ進みます。';bIdx++;setTimeout(openPhoto,1200)}
+}
+$('#bRot').onclick=()=>{if(!bCv)return;const c=document.createElement('canvas');c.width=bCv.height;c.height=bCv.width;const x=c.getContext('2d');
+  x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(bCv,0,0);bCv=c;boxes=[];drawBoxes();$('#bImg').src=bCv.toDataURL('image/jpeg',.8)};
+$('#bUndo').onclick=()=>{boxes.pop();drawBoxes()};
+$('#bSkip').onclick=()=>{bIdx++;openPhoto()};
+$('#bClose').onclick=()=>{hide('#batchOv');if(worker){worker.terminate();worker=null}load()};
+function drawBoxes(){const st=$('#stage');st.querySelectorAll('.box').forEach(b=>b.remove());
+  [...boxes,drag].filter(Boolean).forEach((b,i)=>{const d=document.createElement('div');d.className='box';
+    Object.assign(d.style,{left:b.x*100+'%',top:b.y*100+'%',width:b.w*100+'%',height:b.h*100+'%'});
+    if(b!==drag){const n=document.createElement('i');n.textContent=i+1;d.appendChild(n)}st.appendChild(d)})}
+function rel(e){const r=$('#stage').getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}}
+$('#stage').addEventListener('pointerdown',e=>{const p=rel(e);drag={x:p.x,y:p.y,w:0,h:0,sx:p.x,sy:p.y};$('#stage').setPointerCapture(e.pointerId)});
+$('#stage').addEventListener('pointermove',e=>{if(!drag)return;const p=rel(e);
+  drag.x=Math.min(p.x,drag.sx);drag.y=Math.min(p.y,drag.sy);drag.w=Math.abs(p.x-drag.sx);drag.h=Math.abs(p.y-drag.sy);drawBoxes()});
+const endDrag=()=>{if(drag&&drag.w>.04&&drag.h>.03)boxes.push(drag);drag=null;drawBoxes()};
+$('#stage').addEventListener('pointerup',endDrag);$('#stage').addEventListener('pointercancel',endDrag);
+function crop(b){const c=document.createElement('canvas');const sx=b.x*bCv.width,sy=b.y*bCv.height,sw=b.w*bCv.width,sh=b.h*bCv.height;
+  c.width=Math.round(sw);c.height=Math.round(sh);c.getContext('2d').drawImage(bCv,sx,sy,sw,sh,0,0,c.width,c.height);return c}
+function small(c){const sc=Math.min(1,1200/Math.max(c.width,c.height));const o=document.createElement('canvas');o.width=Math.round(c.width*sc);o.height=Math.round(c.height*sc);
+  o.getContext('2d').drawImage(c,0,0,o.width,o.height);return o.toDataURL('image/jpeg',.72)}
+$('#bGo').onclick=async()=>{if(!bCv)return;const btn=$('#bGo'),msg=$('#bMsg');btn.disabled=true;
+  const list=boxes.length?boxes:[{x:0,y:0,w:1,h:1}];
+  try{
+    const w=await getWorker(msg);
+    for(let i=0;i<list.length;i++){
+      const c=crop(list[i]);msg.textContent='名刺 '+(i+1)+' / '+list.length+' を読み取り中…';logEl=null;
+      let raw='';try{raw=clean((await w.recognize(await prepOcr(c))).data.text||'')}catch(x){}
+      const o=raw?parseCard(raw):{};
+      const card={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),created:Date.now(),updated:Date.now(),kind:bk,
+        name:o.name||'（読み取れず）',kana:o.kana||'',co:o.co||'',dept:o.dept||'',title:o.title||'',tel:o.tel||'',mob:o.mob||'',mail:o.mail||'',
+        addr:o.addr||'',web:o.web||'',met:'',where:'',memo:'',raw,tags:['要確認'],pics:[small(c),null]};
+      await put(card);bDone++}
+    bIdx++;openPhoto()}
+  catch(x){msg.textContent='読み取りの準備ができませんでした。通信を確認してから、もう一度押してください。'}
+  finally{btn.disabled=false}};
+
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function lastBk(){const lb=meta('backup');$('#lastBk').textContent=lb?'最後のバックアップ：'+new Date(Number(lb)).toLocaleDateString('ja-JP'):'まだバックアップがありません。'}
+$('#menuBtn').onclick=()=>{lastBk();show('#menuOv')};$('#menuClose').onclick=()=>hide('#menuOv');
+$('#bkBtn').onclick=()=>{dl('名刺帳バックアップ_'+today()+'.json',JSON.stringify({app:'meishi',v:1,at:Date.now(),cards}),'application/json');meta('backup',String(Date.now()));lastBk();render()};
+$('#csvBtn').onclick=()=>{const H=['区分','氏名','ふりがな','会社','部署','役職','電話','携帯','メール','住所','Web','出会った日','場所・きっかけ','タグ','メモ','名刺の文字'];
+  const K=['kind','name','kana','co','dept','title','tel','mob','mail','addr','web','met','where','tags','memo','raw'];
+  const q=v=>'"'+String(Array.isArray(v)?v.join('、'):v??'').replace(/"/g,'""')+'"';
+  dl('名刺一覧_'+today()+'.csv','﻿'+[H.map(q).join(','),...cards.map(c=>K.map(k=>q(c[k])).join(','))].join('\r\n'),'text/csv')};
+$('#imp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=='meishi'||!Array.isArray(d.cards))throw 0;
+    if(!await confirmBox(d.cards.length+'枚を読み込みます。同じ名刺は上書きされます。よろしいですか？'))return;
+    for(const c of d.cards)if(c&&c.id&&c.name)await put(c);hide('#menuOv');await load();alertBox(d.cards.length+'枚を読み込みました。')}
+  catch(x){alertBox('名刺帳のバックアップファイルではないようです。')}finally{e.target.value=''}});
+
+openDB().then(d=>{db=d;return load()}).catch(()=>{db=null;render()});
+}
+</script>
+</body>
+</html>
